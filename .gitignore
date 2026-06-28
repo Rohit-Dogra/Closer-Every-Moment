@@ -1,4 +1,5 @@
 .env
+**/secrect.md
 *.log
 node_modules/
 backend/.env
