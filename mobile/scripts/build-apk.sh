@@ -25,7 +25,6 @@ echo "Ensure backend runs on :4000 and the phone can reach this host."
 cat > "$ROOT/.env" <<EOF
 API_BASE_URL=$API
 DEV_AUTH_BYPASS=1
-DEV_FIREBASE_UID=dev_firebase_user_1
 EOF
 
 cd "$ROOT"

@@ -94,8 +94,9 @@ class AuthProvider extends ChangeNotifier {
     required String name,
     bool register = false,
   }) async {
-    final slug = email.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_').substring(0, 24);
-    devFirebaseUid = 'couple_$slug';
+    final slug = email.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_');
+    final short = slug.length > 20 ? slug.substring(0, 20) : slug;
+    devFirebaseUid = 'couple_$short';
     displayName = name.isNotEmpty ? name : 'Partner';
     this.email = email;
     session = AuthSessionKind.couple;

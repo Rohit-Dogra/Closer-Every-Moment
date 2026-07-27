@@ -1,9 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:intl/intl.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:provider/provider.dart';
 
 import '../../core/config/app_config.dart';
@@ -21,13 +22,14 @@ class CoupleLiveMapPanel extends StatefulWidget {
 }
 
 class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
-  GoogleMapController? _mapCtrl;
+  final _mapController = MapController();
   CoupleLocationSync? _sync;
   CoupleLiveSnapshot? _snap;
-  LatLng? _myPos;
+  ll.LatLng? _myPos;
   bool _sharing = false;
   bool _loading = true;
   String? _error;
+  String? _linkedKey;
 
   String? _myUid(AuthProvider auth) =>
       AppConfig.useFirebase ? auth.user?.uid : auth.devFirebaseUid;
@@ -36,13 +38,16 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
     final one = cp.partners?['one'] as Map<String, dynamic>?;
     final two = cp.partners?['two'] as Map<String, dynamic>?;
     final me = _myUid(auth);
-    if (one == null || me == null) return two?['firebase_uid']?.toString();
-    final u1 = one['firebase_uid']?.toString();
+    if (me == null) return null;
+    final u1 = one?['firebase_uid']?.toString();
     final u2 = two?['firebase_uid']?.toString();
     if (u1 == me) return u2;
     if (u2 == me) return u1;
     return u2 ?? u1;
   }
+
+  String _linkKey(CoupleProvider cp) =>
+      '${cp.couple?['id']}_${cp.partners?['two']?['id']}_${cp.partners?['one']?['firebase_uid']}';
 
   @override
   void initState() {
@@ -50,17 +55,46 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _init());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final cp = context.read<CoupleProvider>();
+    final key = _linkKey(cp);
+    if (_linkedKey != null && _linkedKey != key && !_loading) {
+      _linkedKey = key;
+      _init();
+    }
+  }
+
   Future<void> _init() async {
     final auth = context.read<AuthProvider>();
     final cp = context.read<CoupleProvider>();
+    _linkedKey = _linkKey(cp);
     final coupleId = cp.couple?['id']?.toString() ?? '';
     final uid = _myUid(auth);
+
+    _sync?.dispose();
+    _sync = null;
+
     if (coupleId.isEmpty || uid == null) {
       setState(() {
         _loading = false;
-        _error = 'Create a couple account to share location.';
+        _error = 'Couple account se login karo.';
       });
       return;
+    }
+
+    if (!cp.isLinked) {
+      setState(() {
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+
+    final perm = await Geolocator.checkPermission();
+    if (perm == LocationPermission.denied) {
+      await Geolocator.requestPermission();
     }
 
     _sync = CoupleLocationSync(
@@ -72,13 +106,13 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
 
     try {
       final pos = await Geolocator.getCurrentPosition();
-      _myPos = LatLng(pos.latitude, pos.longitude);
+      _myPos = ll.LatLng(pos.latitude, pos.longitude);
     } catch (_) {}
 
     _sync!.startPolling((s) {
       if (!mounted) return;
       if (s.me?.latitude != null && s.me?.longitude != null) {
-        _myPos = LatLng(s.me!.latitude!, s.me!.longitude!);
+        _myPos = ll.LatLng(s.me!.latitude!, s.me!.longitude!);
       }
       setState(() => _snap = s);
       _fitBounds();
@@ -97,47 +131,24 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
   @override
   void dispose() {
     _sync?.dispose();
-    _mapCtrl?.dispose();
     super.dispose();
   }
 
-  Future<void> _fitBounds() async {
-    final ctrl = _mapCtrl;
-    if (ctrl == null) return;
-    final points = <LatLng>[];
+  void _fitBounds() {
+    final points = <ll.LatLng>[];
     if (_myPos != null) points.add(_myPos!);
     final p = _snap?.partner;
     if (p?.sharing == true && p?.latitude != null && p?.longitude != null) {
-      points.add(LatLng(p!.latitude!, p.longitude!));
+      points.add(ll.LatLng(p!.latitude!, p.longitude!));
     }
-    final me = _snap?.me;
-    if (me?.sharing == true && me?.latitude != null && me?.longitude != null) {
-      points.add(LatLng(me!.latitude!, me.longitude!));
-    }
-    if (points.length < 2) {
-      if (points.isNotEmpty) {
-        await ctrl.animateCamera(CameraUpdate.newLatLngZoom(points.first, 14));
-      }
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      _mapController.move(points.first, 14);
       return;
     }
-    var minLat = points.first.latitude;
-    var maxLat = points.first.latitude;
-    var minLng = points.first.longitude;
-    var maxLng = points.first.longitude;
-    for (final pt in points) {
-      minLat = minLat < pt.latitude ? minLat : pt.latitude;
-      maxLat = maxLat > pt.latitude ? maxLat : pt.latitude;
-      minLng = minLng < pt.longitude ? minLng : pt.longitude;
-      maxLng = maxLng > pt.longitude ? maxLng : pt.longitude;
-    }
-    await ctrl.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(minLat - 0.01, minLng - 0.01),
-          northeast: LatLng(maxLat + 0.01, maxLng + 0.01),
-        ),
-        80,
-      ),
+    final bounds = LatLngBounds.fromPoints(points);
+    _mapController.fitCamera(
+      CameraFit.bounds(bounds: bounds, padding: const EdgeInsets.all(56)),
     );
   }
 
@@ -146,6 +157,15 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
     if (sync == null) return;
     final app = context.read<AppState>();
     if (!_sharing) {
+      final ok = await sync.ensurePermission();
+      if (!ok) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Location permission allow karo (Settings → App permissions)')),
+          );
+        }
+        return;
+      }
       await sync.startSharing(
         homeLat: app.homeLat,
         homeLng: app.homeLng,
@@ -167,69 +187,62 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
     final pos = await Geolocator.getCurrentPosition();
     if (!mounted) return;
     context.read<AppState>().setHome(pos.latitude, pos.longitude);
-    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Home set for “at home” label')));
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Home set')));
   }
 
-  Set<Marker> _markers(AuthProvider auth) {
-    final markers = <Marker>{};
+  List<Marker> _markers(AuthProvider auth) {
+    final markers = <Marker>[];
     final meName = auth.displayName.isNotEmpty ? auth.displayName : 'You';
     if (_myPos != null) {
       markers.add(
         Marker(
-          markerId: const MarkerId('me'),
-          position: _myPos!,
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRose),
-          infoWindow: InfoWindow(title: meName, snippet: _sharing ? 'Sharing live' : 'You'),
+          point: _myPos!,
+          width: 44,
+          height: 44,
+          child: _Pin(label: meName.substring(0, 1), color: AppColors.rose),
         ),
       );
     }
     final p = _snap?.partner;
     if (p?.sharing == true && p?.latitude != null && p?.longitude != null) {
+      final name = p!.displayName.isNotEmpty ? p.displayName : 'P';
       markers.add(
         Marker(
-          markerId: const MarkerId('partner'),
-          position: LatLng(p!.latitude!, p.longitude!),
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
-          infoWindow: InfoWindow(
-            title: p.displayName,
-            snippet: p.placeLabel ?? 'Live',
-          ),
+          point: ll.LatLng(p.latitude!, p.longitude!),
+          width: 44,
+          height: 44,
+          child: _Pin(label: name.substring(0, 1), color: Colors.blue),
         ),
       );
     }
     return markers;
   }
 
-  Set<Circle> _circles() {
-    final circles = <Circle>{};
+  List<Polyline> _polylines() {
     final p = _snap?.partner;
-    if (p?.sharing == true && p?.latitude != null && p?.longitude != null) {
-      circles.add(
-        Circle(
-          circleId: const CircleId('partner_pulse'),
-          center: LatLng(p!.latitude!, p.longitude!),
-          radius: 45,
-          fillColor: AppColors.coral.withValues(alpha: 0.15),
-          strokeColor: AppColors.coral.withValues(alpha: 0.5),
-          strokeWidth: 2,
-        ),
-      );
-    }
-    return circles;
+    if (_myPos == null || p?.sharing != true || p?.latitude == null) return [];
+    return [
+      Polyline(
+        points: [_myPos!, ll.LatLng(p!.latitude!, p.longitude!)],
+        color: AppColors.rose.withValues(alpha: 0.75),
+        strokeWidth: 4,
+      ),
+    ];
   }
 
-  Set<Polyline> _polylines() {
+  List<CircleMarker> _circles() {
     final p = _snap?.partner;
-    if (_myPos == null || p?.sharing != true || p?.latitude == null) return {};
-    return {
-      Polyline(
-        polylineId: const PolylineId('between'),
-        points: [_myPos!, LatLng(p!.latitude!, p.longitude!)],
-        color: AppColors.rose.withValues(alpha: 0.7),
-        width: 3,
-        patterns: [PatternItem.dash(20), PatternItem.gap(12)],
+    if (p?.sharing != true || p?.latitude == null) return [];
+    return [
+      CircleMarker(
+        point: ll.LatLng(p!.latitude!, p.longitude!),
+        radius: 40,
+        useRadiusInMeter: true,
+        color: AppColors.coral.withValues(alpha: 0.15),
+        borderColor: AppColors.coral.withValues(alpha: 0.5),
+        borderStrokeWidth: 2,
       ),
-    };
+    ];
   }
 
   String _formatDuration(DateTime? since) {
@@ -246,29 +259,39 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
     final cp = context.watch<CoupleProvider>();
     final partner = _snap?.partner;
     final dist = _snap?.distanceKm;
-    final initial = _myPos ?? const LatLng(28.6139, 77.2090);
+    final initial = _myPos ?? const ll.LatLng(28.6139, 77.2090);
 
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
+    }
+
+    if (!cp.isLinked) {
+      return _PlaceholderMap(
+        message: 'Pehle partner connect karo (neeche code / Join).\nPhir dono phones par "Share my location" dabao.',
+      );
     }
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         children: [
-          GoogleMap(
-            initialCameraPosition: CameraPosition(target: initial, zoom: 13),
-            onMapCreated: (c) {
-              _mapCtrl = c;
-              _fitBounds();
-            },
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            markers: _markers(auth),
-            circles: _circles(),
-            polylines: _polylines(),
-            mapToolbarEnabled: false,
+          FlutterMap(
+            mapController: _mapController,
+            options: MapOptions(
+              initialCenter: initial,
+              initialZoom: 13,
+              onMapReady: _fitBounds,
+              interactionOptions: const InteractionOptions(flags: InteractiveFlag.all),
+            ),
+            children: [
+              TileLayer(
+                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                userAgentPackageName: 'com.couple.companion',
+              ),
+              CircleLayer(circles: _circles()),
+              PolylineLayer(polylines: _polylines()),
+              MarkerLayer(markers: _markers(auth)),
+            ],
           ),
           Positioned(
             top: 12,
@@ -277,25 +300,23 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
             child: _GlassBar(
               child: Row(
                 children: [
-                  Icon(Icons.location_on_rounded, color: Theme.of(context).colorScheme.primary, size: 22),
+                  Icon(Icons.map_outlined, color: Theme.of(context).colorScheme.primary, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Real-time location',
+                          'Live map',
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
                         ),
                         Text(
-                          dist != null ? '${dist.toStringAsFixed(1)} km apart' : 'Share to see distance',
+                          dist != null ? '${dist.toStringAsFixed(1)} km apart' : 'Share location to see distance',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  if (partner?.speedKmh != null && partner!.speedKmh! > 5)
-                    _ChipTag(label: '${partner.speedKmh!.round()} km/h'),
                 ],
               ),
             ),
@@ -338,7 +359,7 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
             right: 12,
             bottom: 12,
             child: _PartnerStatusCard(
-              name: partner?.displayName ?? (cp.partners?['two'] == null ? 'Waiting for partner' : 'Partner'),
+              name: partner?.displayName ?? cp.partnerDisplayName(_myUid(auth)) ?? 'Partner',
               placeLabel: partner?.placeLabel ?? (partner?.sharing == true ? 'Live' : 'Not sharing'),
               duration: _formatDuration(partner?.atPlaceSince),
               battery: partner?.batteryPct,
@@ -350,6 +371,73 @@ class _CoupleLiveMapPanelState extends State<CoupleLiveMapPanel> {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _PlaceholderMap extends StatelessWidget {
+  const _PlaceholderMap({required this.message});
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: LinearGradient(
+          colors: [
+            AppColors.peach.withValues(alpha: 0.25),
+            AppColors.cream,
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        border: Border.all(color: AppColors.coral.withValues(alpha: 0.2)),
+      ),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.map_outlined, size: 48, color: AppColors.coral.withValues(alpha: 0.7)),
+              const SizedBox(height: 12),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.45),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Pin extends StatelessWidget {
+  const _Pin({required this.label, required this.color});
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white, width: 2),
+            boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 6)],
+          ),
+          child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        ),
+        const Icon(Icons.arrow_drop_down, color: Colors.black54, size: 28),
+      ],
     );
   }
 }
@@ -366,23 +454,6 @@ class _GlassBar extends StatelessWidget {
       shadowColor: Colors.black26,
       borderRadius: BorderRadius.circular(16),
       child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10), child: child),
-    );
-  }
-}
-
-class _ChipTag extends StatelessWidget {
-  const _ChipTag({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.peach.withValues(alpha: 0.35),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -439,32 +510,19 @@ class _PartnerStatusCard extends StatelessWidget {
                     children: [
                       Text(
                         sharing ? '$name · $placeLabel' : name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      if (sharing)
-                        Text(
-                          'Stay $duration',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        )
-                      else
-                        Text(
-                          'Ask partner to tap Share live',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                        ),
+                      Text(
+                        sharing ? 'Stay $duration' : 'Dono phones par Share live dabao',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(color: cs.onSurfaceVariant),
+                      ),
                     ],
                   ),
                 ),
                 if (battery != null)
-                  Column(
-                    children: [
-                      Icon(
-                        battery! > 20 ? Icons.battery_std_rounded : Icons.battery_alert_rounded,
-                        size: 22,
-                        color: battery! > 20 ? Colors.green : cs.error,
-                      ),
-                      Text('$battery%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                  Text('$battery%', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
               ],
             ),
             if (timeFmt.isNotEmpty) ...[
@@ -475,7 +533,7 @@ class _PartnerStatusCard extends StatelessWidget {
             FilledButton.icon(
               onPressed: onShareToggle,
               icon: Icon(sharingSelf ? Icons.location_disabled : Icons.share_location_rounded),
-              label: Text(sharingSelf ? 'Stop sharing my location' : 'Share my location live'),
+              label: Text(sharingSelf ? 'Stop sharing' : 'Share my location live'),
             ),
           ],
         ),

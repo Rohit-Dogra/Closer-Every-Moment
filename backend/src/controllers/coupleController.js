@@ -56,7 +56,14 @@ export async function join(req, res, next) {
     }
     const joined = await coupleModel.joinByCode(code, userId);
     if (!joined) throw new HttpError(404, 'Invalid code or couple full');
-    res.json({ success: true, couple: joined });
+    const p1 = await userModel.findById(joined.partner_one_user_id);
+    const p2 = joined.partner_two_user_id ? await userModel.findById(joined.partner_two_user_id) : null;
+    res.json({
+      success: true,
+      couple: joined,
+      partners: { one: p1, two: p2 },
+      message: 'Partner connected successfully',
+    });
   } catch (e) {
     next(e);
   }
