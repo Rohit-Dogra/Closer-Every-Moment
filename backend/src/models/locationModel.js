@@ -11,7 +11,7 @@ export async function recordLocation({
 }) {
   await query(
     `INSERT INTO locations (couple_id, user_id, latitude, longitude, accuracy_m, place_type, safe_mode_until, recorded_at)
-     VALUES (:cid, :uid, :lat, :lng, :acc, :pt, :sm, NOW(3))`,
+     VALUES (:cid, :uid, :lat, :lng, :acc, :pt, :sm, NOW())`,
     {
       cid: coupleId,
       uid: userId,

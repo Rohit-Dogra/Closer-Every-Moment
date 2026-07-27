@@ -12,6 +12,7 @@ dependencies:
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
   http: ^1.2.2
+  http_parser: ^4.1.2
   flutter_dotenv: ^5.2.1
   firebase_core: ^3.8.1
   firebase_auth: ^5.3.4
@@ -29,14 +30,24 @@ dependencies:
   uuid: ^4.5.1
   image_picker: ^1.1.2
   path: ^1.9.0
+  shared_preferences: ^2.3.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: assets/branding/app_logo.png
+  adaptive_icon_background: "#FFF8F5"
+  adaptive_icon_foreground: assets/branding/app_logo.png
 
 flutter:
   uses-material-design: true
   assets:
     - .env
+    - assets/branding/
     - assets/animations/

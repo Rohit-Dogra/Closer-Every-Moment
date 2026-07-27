@@ -13,8 +13,10 @@ function bucketName() {
 export async function uploadMemoryPhoto(buffer, mimeType, coupleId) {
   const b = bucketName();
   if (!b || !admin.apps.length) {
+    const b64 = buffer.toString('base64');
+    const mime = mimeType || 'image/jpeg';
     return {
-      url: `https://placehold.co/800x600?text=Memory+${coupleId}`,
+      url: `data:${mime};base64,${b64}`,
       stub: true,
     };
   }

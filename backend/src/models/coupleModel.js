@@ -39,7 +39,7 @@ export async function joinByCode(code, userId) {
   if (!c) return null;
   if (c.partner_one_user_id === userId) return c;
   await query(
-    `UPDATE couples SET partner_two_user_id = :u, updated_at = NOW(3) WHERE id = :id`,
+    `UPDATE couples SET partner_two_user_id = :u, updated_at = NOW() WHERE id = :id`,
     { u: userId, id: c.id }
   );
   const updated = await query('SELECT * FROM couples WHERE id = :id', { id: c.id });

@@ -1,10 +1,10 @@
 import * as budgetModel from '../models/budgetModel.js';
 import * as geminiService from '../services/geminiService.js';
-import { requireCouple } from '../utils/coupleContext.js';
+import { requireCoupleSpace } from '../utils/coupleContext.js';
 
 export async function getBudget(req, res, next) {
   try {
-    const { couple } = await requireCouple(req);
+    const { couple } = await requireCoupleSpace(req);
     const budget = await budgetModel.getBudget(couple.id);
     res.json({ success: true, budget });
   } catch (e) {
@@ -14,7 +14,7 @@ export async function getBudget(req, res, next) {
 
 export async function putBudget(req, res, next) {
   try {
-    const { couple } = await requireCouple(req);
+    const { couple } = await requireCoupleSpace(req);
     const budget = await budgetModel.upsertBudget(couple.id, req.body);
     res.json({ success: true, budget });
   } catch (e) {
@@ -24,7 +24,7 @@ export async function putBudget(req, res, next) {
 
 export async function listExpenses(req, res, next) {
   try {
-    const { couple } = await requireCouple(req);
+    const { couple } = await requireCoupleSpace(req);
     const expenses = await budgetModel.listExpenses(couple.id, {
       from: req.query.from,
       to: req.query.to,
@@ -38,7 +38,7 @@ export async function listExpenses(req, res, next) {
 
 export async function postExpense(req, res, next) {
   try {
-    const { userId, couple } = await requireCouple(req);
+    const { userId, couple } = await requireCoupleSpace(req);
     const exp = await budgetModel.addExpense(couple.id, userId, req.body);
     res.status(201).json({ success: true, expense: exp });
   } catch (e) {
@@ -48,7 +48,7 @@ export async function postExpense(req, res, next) {
 
 export async function aiSummary(req, res, next) {
   try {
-    const { couple } = await requireCouple(req);
+    const { couple } = await requireCoupleSpace(req);
     const budget = await budgetModel.getBudget(couple.id);
     const expenses = await budgetModel.listExpenses(couple.id, { limit: 40 });
     const text = await geminiService.coupleBudgetSummary(

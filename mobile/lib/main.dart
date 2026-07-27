@@ -14,7 +14,6 @@ import 'providers/couple_provider.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
-  // Firebase band — `AppConfig.useFirebase = true` karke neeche wala uncomment karo + flutterfire configure
   if (AppConfig.useFirebase) {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   }
@@ -25,20 +24,23 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => CoupleProvider()),
         ChangeNotifierProvider(create: (_) => AppState()),
       ],
-      child: const CoupleCompanionApp(),
+      child: const CoupleSyncApp(),
     ),
   );
 }
 
-class CoupleCompanionApp extends StatelessWidget {
-  const CoupleCompanionApp({super.key});
+class CoupleSyncApp extends StatelessWidget {
+  const CoupleSyncApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = context.watch<AppState>().themeMode;
     return MaterialApp(
-      title: 'Couple Companion',
+      title: 'CoupleSync',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
       home: const AppRoot(),
     );
   }

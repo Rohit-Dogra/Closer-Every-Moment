@@ -12,7 +12,7 @@ export async function upsertSession(coupleId, data) {
     await query(
       `UPDATE movies SET
         tmdb_id = :tid, title = :title, poster_path = :pp, mood_tag = :mood,
-        synced_state = :st, sync_position_sec = :pos, last_event_at = NOW(3)
+        synced_state = :st, sync_position_sec = :pos, last_event_at = NOW()
        WHERE id = :id`,
       {
         id: rows[0].id,
@@ -29,7 +29,7 @@ export async function upsertSession(coupleId, data) {
   }
   await query(
     `INSERT INTO movies (couple_id, tmdb_id, title, poster_path, mood_tag, synced_state, sync_position_sec, last_event_at)
-     VALUES (:cid, :tid, :title, :pp, :mood, :st, :pos, NOW(3))`,
+     VALUES (:cid, :tid, :title, :pp, :mood, :st, :pos, NOW())`,
     {
       cid: coupleId,
       tid: data.tmdb_id,

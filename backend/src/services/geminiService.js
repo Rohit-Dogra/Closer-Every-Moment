@@ -1,19 +1,47 @@
 import axios from 'axios';
 import { logger } from '../config/logger.js';
 
-const BASE = 'https://generativelanguage.googleapis.com/v1beta';
+const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
-function key() {
+function geminiKey() {
   return process.env.GEMINI_API_KEY || '';
 }
 
-async function generateText(prompt, model = 'gemini-1.5-flash') {
-  const k = key();
-  if (!k) {
-    logger.warn('GEMINI_API_KEY missing – returning stub response');
-    return '[Gemini] Configure GEMINI_API_KEY for live AI. Prompt preview: ' + prompt.slice(0, 80) + '…';
-  }
-  const url = `${BASE}/models/${model}:generateContent?key=${k}`;
+function anthropicKey() {
+  return process.env.GWA_ANTHROPIC_API_KEY || process.env.ANTHROPIC_API_KEY || '';
+}
+
+function anthropicModel() {
+  return process.env.GWA_ANTHROPIC_MODEL || process.env.ANTHROPIC_MODEL || 'claude-haiku-4-5';
+}
+
+async function generateWithAnthropic(prompt) {
+  const k = anthropicKey();
+  if (!k) return null;
+  const { data } = await axios.post(
+    'https://api.anthropic.com/v1/messages',
+    {
+      model: anthropicModel(),
+      max_tokens: 1024,
+      messages: [{ role: 'user', content: prompt }],
+    },
+    {
+      timeout: 60000,
+      headers: {
+        'x-api-key': k,
+        'anthropic-version': '2023-06-01',
+        'content-type': 'application/json',
+      },
+    }
+  );
+  const text = data?.content?.map((c) => c.text).join('') || '';
+  return text.trim();
+}
+
+async function generateWithGemini(prompt, model = 'gemini-1.5-flash') {
+  const k = geminiKey();
+  if (!k) return null;
+  const url = `${GEMINI_BASE}/models/${model}:generateContent?key=${k}`;
   const { data } = await axios.post(
     url,
     {
@@ -22,9 +50,24 @@ async function generateText(prompt, model = 'gemini-1.5-flash') {
     },
     { timeout: 45000 }
   );
-  const text =
-    data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '';
-  return text.trim();
+  return (data?.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || '').trim();
+}
+
+async function generateText(prompt, model = 'gemini-1.5-flash') {
+  try {
+    const anthropic = await generateWithAnthropic(prompt);
+    if (anthropic) return anthropic;
+  } catch (e) {
+    logger.warn('Anthropic AI failed', { message: e.message });
+  }
+  try {
+    const gemini = await generateWithGemini(prompt, model);
+    if (gemini) return gemini;
+  } catch (e) {
+    logger.warn('Gemini AI failed', { message: e.message });
+  }
+  logger.warn('No AI key configured – stub response');
+  return '[AI] Add GWA_ANTHROPIC_API_KEY or GEMINI_API_KEY in backend/.env. Prompt: ' + prompt.slice(0, 100) + '…';
 }
 
 export async function moodAnalysis(moodLabel, optionalNote) {

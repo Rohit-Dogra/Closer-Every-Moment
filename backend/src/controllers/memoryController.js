@@ -1,7 +1,7 @@
 import multer from 'multer';
 import * as memoryModel from '../models/memoryModel.js';
 import * as storageService from '../services/firebaseStorageService.js';
-import { requireCouple } from '../utils/coupleContext.js';
+import { requireCoupleSpace } from '../utils/coupleContext.js';
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
 
@@ -9,7 +9,7 @@ export const uploadMiddleware = upload.single('photo');
 
 export async function list(req, res, next) {
   try {
-    const { couple } = await requireCouple(req);
+    const { couple } = await requireCoupleSpace(req);
     const memories = await memoryModel.listMemories(couple.id);
     res.json({ success: true, memories });
   } catch (e) {
@@ -19,7 +19,7 @@ export async function list(req, res, next) {
 
 export async function create(req, res, next) {
   try {
-    const { userId, couple } = await requireCouple(req);
+    const { userId, couple } = await requireCoupleSpace(req);
     let photo_urls = [];
     if (req.file) {
       const up = await storageService.uploadMemoryPhoto(

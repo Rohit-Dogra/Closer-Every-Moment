@@ -31,7 +31,7 @@ export async function createUser(data) {
 
 export async function upsertPresence(firebaseUid, isOnline) {
   await query(
-    `UPDATE users SET is_online = :on, last_seen_at = NOW(3) WHERE firebase_uid = :uid`,
+    `UPDATE users SET is_online = :on, last_seen_at = NOW() WHERE firebase_uid = :uid`,
     { on: isOnline ? 1 : 0, uid: firebaseUid }
   );
 }

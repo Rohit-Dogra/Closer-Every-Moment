@@ -1,10 +1,16 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
 class AppState extends ChangeNotifier {
   int tabIndex = 0;
+  ThemeMode themeMode = ThemeMode.system;
 
   void setTab(int i) {
     tabIndex = i;
+    notifyListeners();
+  }
+
+  void setThemeMode(ThemeMode mode) {
+    themeMode = mode;
     notifyListeners();
   }
 

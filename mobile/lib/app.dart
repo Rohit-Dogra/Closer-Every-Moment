@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import 'features/auth/login_screen.dart';
+import 'features/auth/welcome_screen.dart';
 import 'features/shell/main_shell.dart';
 import 'providers/auth_provider.dart';
 
-/// Chooses login vs main shell based on auth.
 class AppRoot extends StatelessWidget {
   const AppRoot({super.key});
 
@@ -18,7 +17,7 @@ class AppRoot extends StatelessWidget {
       );
     }
     if (!auth.isSignedIn) {
-      return const LoginScreen();
+      return const WelcomeScreen();
     }
     return const MainShell();
   }

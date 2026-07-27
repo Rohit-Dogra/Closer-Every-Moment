@@ -28,7 +28,7 @@ export async function upsertBudget(coupleId, data) {
         savings_goal_target = COALESCE(:gt, savings_goal_target),
         savings_current = COALESCE(:sc, savings_current),
         currency = COALESCE(:cur, currency),
-        updated_at = NOW(3)
+        updated_at = NOW()
        WHERE couple_id = :cid`,
       {
         cid: coupleId,

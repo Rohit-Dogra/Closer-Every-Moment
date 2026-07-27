@@ -3,6 +3,16 @@ import * as userModel from '../models/userModel.js';
 import { HttpError } from '../middleware/errorHandler.js';
 
 export async function requireCouple(req) {
+  const base = await requireCoupleSpace(req);
+  const couple = base.couple;
+  if (!couple.partner_two_user_id) {
+    throw new HttpError(400, 'Partner not connected yet');
+  }
+  return base;
+}
+
+/** User has a couple row (solo or linked) — enough for budget, memories, sync. */
+export async function requireCoupleSpace(req) {
   const uid = req.user?.firebaseUid;
   if (!uid) throw new HttpError(401, 'Unauthorized');
   let dbId = req.user.dbUserId;
@@ -12,8 +22,9 @@ export async function requireCouple(req) {
     dbId = u.id;
     req.user.dbUserId = dbId;
   }
-  const couple = await coupleModel.findCoupleForUser(dbId);
-  if (!couple) throw new HttpError(400, 'No couple linked');
-  if (!couple.partner_two_user_id) throw new HttpError(400, 'Partner not connected yet');
+  let couple = await coupleModel.findCoupleForUser(dbId);
+  if (!couple) {
+    couple = await coupleModel.createCouple(dbId);
+  }
   return { userId: dbId, couple };
 }
