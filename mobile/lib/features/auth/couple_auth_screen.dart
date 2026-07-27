@@ -2,7 +2,8 @@ import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/layout/responsive.dart';
+import '../../core/widgets/ambient_background.dart';
 import '../../core/widgets/brand_logo.dart';
 import '../../providers/app_state.dart';
 import '../../providers/auth_provider.dart';
@@ -141,8 +142,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
+      body: AmbientBackground(
         child: SafeArea(
           child: Column(
             children: [
@@ -153,17 +153,21 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
                   icon: const Icon(Icons.arrow_back_rounded),
                 ),
               ),
-              const BrandLogo(size: 88, showTagline: false),
+              const BrandLogo(size: 80, showTagline: false),
               const SizedBox(height: 8),
               Text(
                 _signUp ? 'Couple sign up' : 'Couple log in',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+                style: Theme.of(context).textTheme.titleLarge,
               ),
-              Text(
-                'For partners sharing expenses, goals & memories',
-                style: Theme.of(context).textTheme.bodySmall,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  'For partners sharing expenses, goals & memories',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               TabBar(
                 controller: _tabController,
                 onTap: (i) => setState(() => _tab = i == 0 ? _AuthTab.email : _AuthTab.phone),
@@ -174,7 +178,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
               ),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24),
+                  padding: R.pagePadding(context),
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 250),
                     child: _tab == _AuthTab.email ? _emailForm() : _phoneForm(),

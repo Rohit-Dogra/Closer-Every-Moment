@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/widgets/ambient_background.dart';
+import '../../core/widgets/couple_bottom_nav.dart';
 import '../../providers/app_state.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/couple_provider.dart';
@@ -74,6 +76,7 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final tab = context.watch<AppState>().tabIndex;
+    final compact = MediaQuery.sizeOf(context).width < 360;
     final pages = <Widget>[
       const HomeScreen(),
       const PartnerScreen(),
@@ -85,13 +88,21 @@ class _MainShellState extends State<MainShell> {
     ];
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Image.asset('assets/branding/app_logo.png', width: 32, height: 32),
+            Image.asset('assets/branding/app_logo.png', width: 28, height: 28),
             const SizedBox(width: 8),
-            const Text('CoupleSync'),
+            Flexible(
+              child: Text(
+                'CoupleSync',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).appBarTheme.titleTextStyle,
+              ),
+            ),
           ],
         ),
         actions: [
@@ -102,59 +113,65 @@ class _MainShellState extends State<MainShell> {
               MaterialPageRoute<void>(
                 builder: (_) => Scaffold(
                   appBar: AppBar(title: const Text('Watch together')),
-                  body: const WatchTogetherScreen(),
+                  body: const AmbientBackground(child: WatchTogetherScreen()),
                 ),
               ),
             ),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          if (_connectivityHint != null)
-            MaterialBanner(
-              backgroundColor: Theme.of(context).colorScheme.errorContainer,
-              content: Text(_connectivityHint!, maxLines: 4, overflow: TextOverflow.ellipsis),
-              leading: Icon(Icons.wifi_off, color: Theme.of(context).colorScheme.onErrorContainer),
-              actions: [
-                TextButton(
-                  onPressed: () => context.read<AppState>().setTab(6),
-                  child: const Text('Settings'),
+      body: AmbientBackground(
+        child: Column(
+          children: [
+            SizedBox(height: MediaQuery.paddingOf(context).top + kToolbarHeight),
+            if (_connectivityHint != null)
+              MaterialBanner(
+                backgroundColor: Theme.of(context).colorScheme.errorContainer,
+                content: Text(
+                  _connectivityHint!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-                TextButton(onPressed: _checkHealth, child: const Text('Retry')),
-              ],
-            ),
-          if (auth.isGuest)
-            MaterialBanner(
-              content: const Text('Guest mode — couple features are read-only previews.'),
-              leading: const Icon(Icons.explore),
-              actions: [
-                TextButton(
-                  onPressed: () => auth.signOut(),
-                  child: const Text('Exit guest'),
+                leading: Icon(Icons.wifi_off, color: Theme.of(context).colorScheme.onErrorContainer),
+                actions: [
+                  TextButton(
+                    onPressed: () => context.read<AppState>().setTab(6),
+                    child: Text(compact ? 'Set' : 'Settings'),
+                  ),
+                  TextButton(onPressed: _checkHealth, child: const Text('Retry')),
+                ],
+              ),
+            if (auth.isGuest)
+              MaterialBanner(
+                content: Text(
+                  'Guest mode — previews only.',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
-              ],
+                leading: const Icon(Icons.explore),
+                actions: [
+                  TextButton(
+                    onPressed: () => auth.signOut(),
+                    child: const Text('Exit'),
+                  ),
+                ],
+              ),
+            Expanded(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 250),
+                child: KeyedSubtree(
+                  key: ValueKey<int>(tab),
+                  child: pages[tab],
+                ),
+              ),
             ),
-          Expanded(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 250),
-              child: pages[tab],
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: CoupleBottomNav(
         selectedIndex: tab,
-        onDestinationSelected: (i) => context.read<AppState>().setTab(i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home_rounded), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.favorite_border), selectedIcon: Icon(Icons.favorite_rounded), label: 'Partner'),
-          NavigationDestination(icon: Icon(Icons.account_balance_wallet_outlined), selectedIcon: Icon(Icons.account_balance_wallet), label: 'Finance'),
-          NavigationDestination(icon: Icon(Icons.flight_takeoff_outlined), selectedIcon: Icon(Icons.flight_takeoff), label: 'Travel'),
-          NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), selectedIcon: Icon(Icons.auto_awesome), label: 'AI'),
-          NavigationDestination(icon: Icon(Icons.photo_library_outlined), selectedIcon: Icon(Icons.photo_library_rounded), label: 'Memories'),
-          NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings_rounded), label: 'Settings'),
-        ],
+        onSelected: (i) => context.read<AppState>().setTab(i),
+        items: CoupleBottomNav.defaultItems,
       ),
     );
   }

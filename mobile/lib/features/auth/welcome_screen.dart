@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/layout/responsive.dart';
+import '../../core/widgets/ambient_background.dart';
 import '../../core/widgets/brand_logo.dart';
 import '../../providers/auth_provider.dart';
 import 'couple_auth_screen.dart';
@@ -12,26 +13,26 @@ class WelcomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    final topSpace = h < 700 ? 24.0 : 48.0;
+
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
+      body: AmbientBackground(
         child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: SingleChildScrollView(
+            padding: R.pagePadding(context).copyWith(top: topSpace, bottom: 28),
             child: Column(
               children: [
-                const Spacer(flex: 2),
-                const BrandLogo(size: 140),
-                const SizedBox(height: 28),
+                const BrandLogo(size: 128),
+                SizedBox(height: h < 700 ? 20 : 32),
                 Text(
                   'Plan money, moments & memories — together.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.75),
-                        height: 1.4,
                       ),
                 ),
-                const Spacer(flex: 2),
+                SizedBox(height: h < 700 ? 32 : 56),
                 FilledButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -53,7 +54,7 @@ class WelcomeScreen extends StatelessWidget {
                   ),
                   child: const Text('Log in'),
                 ),
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
                 TextButton.icon(
                   onPressed: () async {
                     await context.read<AuthProvider>().continueAsGuest();
@@ -63,13 +64,12 @@ class WelcomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Guest mode: browse UI only. Couple sync, chat & shared data need an account.',
+                  'Guest mode: browse UI only. Couple sync needs an account.',
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.55),
                       ),
                 ),
-                const SizedBox(height: 24),
               ],
             ),
           ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/layout/responsive.dart';
 import '../../core/widgets/premium_card.dart';
 import '../../providers/auth_provider.dart';
 
@@ -136,52 +136,71 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator());
-    return Container(
-      decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Shared wallet', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          if (error != null) ...[
-            const SizedBox(height: 8),
-            Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
-          const SizedBox(height: 12),
-          PremiumCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Monthly budget: \$${budget?['monthly_shared_budget'] ?? '0'}'),
-                Text('Savings: \$${budget?['savings_current'] ?? 0}'),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _budgetInput,
-                  decoration: const InputDecoration(labelText: 'Update monthly budget'),
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 8),
-                FilledButton.tonal(
-                  onPressed: saving ? null : _saveBudget,
-                  child: const Text('Save budget'),
-                ),
-              ],
-            ),
+    final padding = R.pagePadding(context);
+    final compact = R.compact(context);
+
+    return ListView(
+      padding: padding,
+      children: [
+        Text('Shared wallet', style: Theme.of(context).textTheme.headlineSmall),
+        if (error != null) ...[
+          const SizedBox(height: 8),
+          Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        ],
+        const SizedBox(height: 12),
+        PremiumCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Monthly budget: \$${budget?['monthly_shared_budget'] ?? '0'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              Text('Savings: \$${budget?['savings_current'] ?? 0}'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _budgetInput,
+                decoration: const InputDecoration(labelText: 'Update monthly budget'),
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonal(
+                onPressed: saving ? null : _saveBudget,
+                child: const Text('Save budget'),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          PremiumCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('Add expense', style: TextStyle(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: _expenseAmount,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Amount'),
-                ),
-                TextField(controller: _cat, decoration: const InputDecoration(labelText: 'Category')),
-                TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note')),
-                const SizedBox(height: 8),
+        ),
+        const SizedBox(height: 12),
+        PremiumCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Add expense', style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _expenseAmount,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Amount'),
+              ),
+              const SizedBox(height: 8),
+              TextField(controller: _cat, decoration: const InputDecoration(labelText: 'Category')),
+              const SizedBox(height: 8),
+              TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note')),
+              const SizedBox(height: 8),
+              if (compact)
+                DropdownButtonFormField<String>(
+                  value: _payStatus,
+                  decoration: const InputDecoration(labelText: 'Bill status'),
+                  items: const [
+                    DropdownMenuItem(value: 'open', child: Text('Open')),
+                    DropdownMenuItem(value: 'hold', child: Text('Hold')),
+                    DropdownMenuItem(value: 'closed', child: Text('Closed')),
+                  ],
+                  onChanged: (v) => setState(() => _payStatus = v ?? 'open'),
+                )
+              else
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'open', label: Text('Open')),
@@ -191,41 +210,49 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen> {
                   selected: {_payStatus},
                   onSelectionChanged: (s) => setState(() => _payStatus = s.first),
                 ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: saving ? null : _addExpense,
-                  child: saving
-                      ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                      : const Text('Save expense'),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: saving ? null : _addExpense,
+                child: saving
+                    ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Text('Save expense'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: _aiSummary,
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('AI couple budget insight'),
+        ),
+        if (aiText != null) ...[
+          const SizedBox(height: 12),
+          PremiumCard(child: Text(aiText!, style: const TextStyle(height: 1.45))),
+        ],
+        const SizedBox(height: 16),
+        Text('Recent', style: Theme.of(context).textTheme.titleMedium),
+        ...expenses.map((e) {
+          final m = e as Map<String, dynamic>;
+          return PremiumCard(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${m['category']} — \$${m['amount']}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
+                if ('${m['note'] ?? ''}'.isNotEmpty)
+                  Text('${m['note']}', maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                Text('${m['spent_at']}', style: Theme.of(context).textTheme.labelSmall),
               ],
             ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton.icon(
-            onPressed: _aiSummary,
-            icon: const Icon(Icons.auto_awesome),
-            label: const Text('AI couple budget insight'),
-          ),
-          if (aiText != null) ...[
-            const SizedBox(height: 12),
-            PremiumCard(child: Text(aiText!, style: const TextStyle(height: 1.45))),
-          ],
-          const SizedBox(height: 16),
-          Text('Recent', style: Theme.of(context).textTheme.titleMedium),
-          ...expenses.map((e) {
-            final m = e as Map<String, dynamic>;
-            return PremiumCard(
-              padding: const EdgeInsets.all(12),
-              child: ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${m['category']} — \$${m['amount']}'),
-                subtitle: Text('${m['note'] ?? ''}\n${m['spent_at']}'),
-              ),
-            );
-          }),
-        ],
-      ),
+          );
+        }),
+      ],
     );
   }
 }

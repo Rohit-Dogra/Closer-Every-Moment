@@ -9,7 +9,9 @@ import '../../providers/auth_provider.dart';
 import '../../providers/couple_provider.dart';
 
 class ConnectPartnerScreen extends StatefulWidget {
-  const ConnectPartnerScreen({super.key});
+  const ConnectPartnerScreen({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   State<ConnectPartnerScreen> createState() => _ConnectPartnerScreenState();
@@ -82,12 +84,13 @@ class _ConnectPartnerScreenState extends State<ConnectPartnerScreen> {
     final p2 = partners?['two'];
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(widget.embedded ? 16 : 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-        Text('Connect Partner', style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 12),
+        if (!widget.embedded)
+          Text('Connect Partner', style: Theme.of(context).textTheme.headlineSmall),
+        if (!widget.embedded) const SizedBox(height: 12),
         if (couple == null)
           const Text('Create your couple space to get a link code.')
         else if (p2 != null)
@@ -115,6 +118,7 @@ class _ConnectPartnerScreenState extends State<ConnectPartnerScreen> {
             couple['link_code']?.toString() ?? '',
             style: Theme.of(context).textTheme.headlineMedium,
             textAlign: TextAlign.center,
+            maxLines: 2,
           ),
         ],
         const Divider(height: 40),

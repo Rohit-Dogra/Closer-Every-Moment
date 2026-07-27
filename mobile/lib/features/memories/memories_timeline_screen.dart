@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/layout/responsive.dart';
 import '../../core/widgets/premium_card.dart';
 import '../../providers/auth_provider.dart';
 
@@ -93,16 +93,14 @@ class _MemoriesTimelineScreenState extends State<MemoriesTimelineScreen> {
       photos.addAll(_photoUrls(m));
     }
 
-    return Container(
-      decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text('Our memories', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-              ),
+    return ListView(
+      padding: R.pagePadding(context),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('Our memories', style: Theme.of(context).textTheme.headlineSmall),
+            ),
               IconButton.filledTonal(
                 onPressed: () => _capture(ImageSource.camera),
                 icon: const Icon(Icons.photo_camera_outlined),
@@ -146,8 +144,8 @@ class _MemoriesTimelineScreenState extends State<MemoriesTimelineScreen> {
           ...items.map(
             (m) => PremiumCard(
               child: ListTile(
-                title: Text('${m['title']}'),
-                subtitle: Text('${m['memory_at']}'),
+                title: Text('${m['title']}', maxLines: 2, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${m['memory_at']}', maxLines: 1, overflow: TextOverflow.ellipsis),
                 leading: _photoUrls(m).isNotEmpty
                     ? CircleAvatar(backgroundImage: NetworkImage(_photoUrls(m).first), onBackgroundImageError: (_, __) {})
                     : const CircleAvatar(child: Icon(Icons.favorite)),
@@ -155,7 +153,6 @@ class _MemoriesTimelineScreenState extends State<MemoriesTimelineScreen> {
             ),
           ),
         ],
-      ),
     );
   }
 }

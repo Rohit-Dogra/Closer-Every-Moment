@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../../core/theme/app_theme.dart';
+import '../../core/layout/responsive.dart';
 import '../../core/widgets/premium_card.dart';
 import '../../providers/app_state.dart';
 import '../../providers/auth_provider.dart';
@@ -95,11 +95,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     final display = auth.displayName.isNotEmpty ? auth.displayName : (auth.isGuest ? 'Guest' : 'Partner');
 
-    return Container(
-      decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: [
+    return ListView(
+      padding: R.pagePadding(context),
+      children: [
           Text(
             'Settings',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -274,7 +272,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ),
         ],
-      ),
-    );
+      );
   }
 }

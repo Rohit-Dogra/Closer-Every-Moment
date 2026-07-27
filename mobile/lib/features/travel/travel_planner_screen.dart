@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/layout/responsive.dart';
+import '../../core/widgets/premium_card.dart';
 import '../../providers/auth_provider.dart';
 
 class TravelPlannerScreen extends StatefulWidget {
@@ -60,18 +62,34 @@ class _TravelPlannerScreenState extends State<TravelPlannerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final padding = R.pagePadding(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: padding,
       children: [
         Text('AI travel planner', style: Theme.of(context).textTheme.headlineSmall),
-        const Text('Uses Google Places, Amadeus, OpenWeather, and Gemini on the server.'),
+        Text(
+          'Places, flights, weather & AI itinerary on your server.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
         const SizedBox(height: 16),
-        TextField(controller: _city, decoration: const InputDecoration(labelText: 'City')),
-        TextField(controller: _start, decoration: const InputDecoration(labelText: 'Start date')),
-        TextField(controller: _end, decoration: const InputDecoration(labelText: 'End date')),
-        TextField(controller: _budget, decoration: const InputDecoration(labelText: 'Budget')),
-        TextField(controller: _origin, decoration: const InputDecoration(labelText: 'Origin airport IATA')),
-        TextField(controller: _dest, decoration: const InputDecoration(labelText: 'Destination airport IATA')),
+        PremiumCard(
+          margin: EdgeInsets.zero,
+          child: Column(
+            children: [
+              TextField(controller: _city, decoration: const InputDecoration(labelText: 'City')),
+              const SizedBox(height: 8),
+              TextField(controller: _start, decoration: const InputDecoration(labelText: 'Start date')),
+              const SizedBox(height: 8),
+              TextField(controller: _end, decoration: const InputDecoration(labelText: 'End date')),
+              const SizedBox(height: 8),
+              TextField(controller: _budget, decoration: const InputDecoration(labelText: 'Budget'), keyboardType: TextInputType.number),
+              const SizedBox(height: 8),
+              TextField(controller: _origin, decoration: const InputDecoration(labelText: 'Origin airport IATA')),
+              const SizedBox(height: 8),
+              TextField(controller: _dest, decoration: const InputDecoration(labelText: 'Destination airport IATA')),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: loading ? null : _plan,
@@ -85,10 +103,12 @@ class _TravelPlannerScreenState extends State<TravelPlannerScreen> {
           label: const Text('Build itinerary & save trip'),
         ),
         if (result != null) ...[
-          const SizedBox(height: 20),
-          Text(
-            result!['itinerary_markdown']?.toString() ?? result!['error']?.toString() ?? '',
-            style: const TextStyle(height: 1.35),
+          const SizedBox(height: 16),
+          PremiumCard(
+            child: SelectableText(
+              result!['itinerary_markdown']?.toString() ?? result!['error']?.toString() ?? '',
+              style: const TextStyle(height: 1.45),
+            ),
           ),
         ],
       ],
