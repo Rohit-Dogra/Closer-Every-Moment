@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Replace with your Google Cloud Maps SDK key (Maps SDK for Android enabled). -->
-    <string name="google_maps_key">YOUR_GOOGLE_MAPS_API_KEY</string>
+    <string name="google_maps_key">AIzaSyCpswzW9x4toTJ-SIxCoUp0F7oWEzor_JY</string>
 </resources>

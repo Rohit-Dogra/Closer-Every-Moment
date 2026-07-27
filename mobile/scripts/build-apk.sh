@@ -16,12 +16,7 @@ fi
 if [[ -n "${API_BASE_URL:-}" ]]; then
   API="${API_BASE_URL}"
 else
-  LAN_IP="$(ipconfig getifaddr en0 2>/dev/null || ipconfig getifaddr en1 2>/dev/null || true)"
-  if [[ -z "$LAN_IP" ]]; then
-    echo "Set API_BASE_URL=http://YOUR_IP:4000 (phone must reach backend on same Wi‑Fi or use a public HTTPS URL)."
-    exit 1
-  fi
-  API="http://${LAN_IP}:4000"
+  API="https://closer-every-moment.onrender.com"
 fi
 
 echo "Building APK with API_BASE_URL=$API"

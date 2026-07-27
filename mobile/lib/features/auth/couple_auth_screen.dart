@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/brand_logo.dart';
+import '../../providers/app_state.dart';
 import '../../providers/auth_provider.dart';
 
 enum _AuthTab { email, phone }
@@ -50,6 +51,14 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
     super.dispose();
   }
 
+  void _goToHomeAfterAuth() {
+    if (!mounted) return;
+    final auth = context.read<AuthProvider>();
+    if (!auth.isSignedIn) return;
+    context.read<AppState>().setTab(0);
+    Navigator.of(context).popUntil((route) => route.isFirst);
+  }
+
   Future<void> _submitEmail() async {
     setState(() {
       error = null;
@@ -66,6 +75,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
         await auth.signInEmail(_email.text.trim(), _pass.text);
       }
       if (!mounted) return;
+      _goToHomeAfterAuth();
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Welcome back — you\'re logged in to CoupleSync')),
       );
@@ -106,9 +116,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
         phoneNumber: _phone.text.trim(),
         onVerified: (cred) async {
           await auth.signInPhone(_phone.text.trim(), cred);
-          if (mounted) {
-            // AppRoot switches to MainShell when auth session updates.
-          }
+          if (mounted) _goToHomeAfterAuth();
         },
         onCodeSent: (id) {
           setState(() => _phoneVerificationId = id);
@@ -121,6 +129,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
           password: _otp.text,
           name: _name.text.trim().isEmpty ? 'Partner' : _name.text.trim(),
         );
+        _goToHomeAfterAuth();
       }
     } catch (e) {
       setState(() => error = e.toString());
@@ -231,6 +240,7 @@ class _CoupleAuthScreenState extends State<CoupleAuthScreen> with SingleTickerPr
                   setState(() => _busy = true);
                   try {
                     await context.read<AuthProvider>().signInGoogle();
+                    if (mounted) _goToHomeAfterAuth();
                   } catch (e) {
                     setState(() => error = e.toString());
                   } finally {

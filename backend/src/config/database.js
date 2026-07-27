@@ -18,9 +18,22 @@ export function resolveDatabaseUrl() {
 
   const enc = encodeURIComponent(password);
   const region = process.env.SUPABASE_POOLER_REGION?.trim();
-  if (region) {
+  const onRender = process.env.RENDER === 'true' || process.env.RENDER === '1';
+
+  // Render (and many clouds) cannot reach Supabase direct host (IPv6). Use pooler.
+  const usePooler = Boolean(region) || onRender || process.env.SUPABASE_USE_POOLER === '1';
+
+  if (usePooler) {
+    if (!region) {
+      logger.error(
+        'On Render set SUPABASE_POOLER_REGION (Supabase → Project Settings → Database → Connection string, e.g. ap-south-1) ' +
+          'or paste the full Transaction pooler URI as DATABASE_URL'
+      );
+      return null;
+    }
     return `postgresql://postgres.${ref}:${enc}@aws-0-${region}.pooler.supabase.com:6543/postgres`;
   }
+
   return `postgresql://postgres:${enc}@db.${ref}.supabase.co:5432/postgres`;
 }
 
