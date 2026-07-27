@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/app_state.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/couple_provider.dart';
-import '../../services/live_location_service.dart';
+import '../../services/api_service.dart';
 import '../ai_hub/ai_hub_screen.dart';
 import '../finance/finance_dashboard_screen.dart';
 import '../home/home_screen.dart';
@@ -13,6 +13,7 @@ import '../movies/watch_together_screen.dart';
 import '../partner/partner_screen.dart';
 import '../settings/settings_screen.dart';
 import '../travel/travel_planner_screen.dart';
+import '../../services/live_location_service.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -22,10 +23,27 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  String? _connectivityHint;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bootstrap();
+      _checkHealth();
+    });
+  }
+
+  Future<void> _checkHealth() async {
+    final auth = context.read<AuthProvider>();
+    try {
+      await auth.api.get('/health');
+      if (mounted) setState(() => _connectivityHint = null);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _connectivityHint = e.message);
+    } catch (e) {
+      if (mounted) setState(() => _connectivityHint = e.toString());
+    }
   }
 
   Future<void> _bootstrap() async {
@@ -93,6 +111,19 @@ class _MainShellState extends State<MainShell> {
       ),
       body: Column(
         children: [
+          if (_connectivityHint != null)
+            MaterialBanner(
+              backgroundColor: Theme.of(context).colorScheme.errorContainer,
+              content: Text(_connectivityHint!, maxLines: 4, overflow: TextOverflow.ellipsis),
+              leading: Icon(Icons.wifi_off, color: Theme.of(context).colorScheme.onErrorContainer),
+              actions: [
+                TextButton(
+                  onPressed: () => context.read<AppState>().setTab(6),
+                  child: const Text('Settings'),
+                ),
+                TextButton(onPressed: _checkHealth, child: const Text('Retry')),
+              ],
+            ),
           if (auth.isGuest)
             MaterialBanner(
               content: const Text('Guest mode — couple features are read-only previews.'),

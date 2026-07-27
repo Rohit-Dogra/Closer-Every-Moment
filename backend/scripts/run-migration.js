@@ -24,6 +24,9 @@ async function migratePostgres() {
   const seedPath = join(__dirname, '../seed/dummy_data_supabase.sql');
   await client.query(readFileSync(schemaPath, 'utf8'));
   console.log('Schema applied:', schemaPath);
+  const livePath = join(__dirname, '../migrations/002_live_location_supabase.sql');
+  await client.query(readFileSync(livePath, 'utf8'));
+  console.log('Schema applied:', livePath);
   if (process.env.SEED_DUMMY_DATA !== '0') {
     await client.query(readFileSync(seedPath, 'utf8'));
     console.log('Seed applied:', seedPath);

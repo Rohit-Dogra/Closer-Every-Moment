@@ -195,6 +195,23 @@ class AuthProvider extends ChangeNotifier {
     );
   }
 
+  Future<void> updateProfile({required String name, String? emailAddress}) async {
+    displayName = name.trim().isEmpty ? 'Partner' : name.trim();
+    if (emailAddress != null && emailAddress.trim().isNotEmpty) {
+      email = emailAddress.trim();
+    }
+    await _persist();
+    if (session == AuthSessionKind.couple) {
+      try {
+        await api.post('/api/auth/register', {
+          'display_name': displayName,
+          'email': email,
+        });
+      } catch (_) {}
+    }
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     session = AuthSessionKind.none;
     devFirebaseUid = null;

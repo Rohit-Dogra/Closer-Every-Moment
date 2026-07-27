@@ -7,6 +7,7 @@ import 'app.dart';
 import 'core/config/app_config.dart';
 import 'core/theme/app_theme.dart';
 import 'firebase_options.dart';
+import 'services/api_config.dart';
 import 'providers/app_state.dart';
 import 'providers/auth_provider.dart';
 import 'providers/couple_provider.dart';
@@ -14,6 +15,7 @@ import 'providers/couple_provider.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: '.env');
+  await ApiConfig.load();
   if (AppConfig.useFirebase) {
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   }

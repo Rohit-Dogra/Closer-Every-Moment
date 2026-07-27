@@ -1,77 +1,89 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme/app_theme.dart';
+import '../../core/widgets/premium_card.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/couple_provider.dart';
 import '../couple/connect_partner_screen.dart';
+import '../location/couple_live_map_panel.dart';
 
+/// Partner tab — Love8-style live map + link partner.
 class PartnerScreen extends StatelessWidget {
   const PartnerScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final cp = context.watch<CoupleProvider>();
     final auth = context.watch<AuthProvider>();
-    final coupleId = cp.couple?['id']?.toString();
-    final me = auth.user?.uid;
+    final cp = context.watch<CoupleProvider>();
 
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.all(16),
-          sliver: SliverList(
-            delegate: SliverChildListDelegate([
-              Text('Partner', style: Theme.of(context).textTheme.headlineSmall),
-              const SizedBox(height: 12),
-              const ConnectPartnerScreen(),
-              if (coupleId != null && me != null) ...[
-                const Divider(height: 32),
-                Text('Realtime presence (Firestore)', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 8),
-              ],
-            ]),
-          ),
-        ),
-        if (coupleId != null && me != null)
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-              stream: FirebaseFirestore.instance
-                  .collection('couples')
-                  .doc(coupleId)
-                  .collection('presence')
-                  .snapshots(),
-              builder: (context, snap) {
-                if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                final docs = snap.data!.docs;
-                if (docs.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('No presence docs yet — open the app on both phones.'),
-                  );
-                }
-                return ListView(
-                  children: docs
-                      .map(
-                        (d) => ListTile(
-                          title: Text(d.id == me ? 'You' : 'Partner'),
-                          subtitle: Text(
-                            d.data()['online'] == true ? 'Online' : 'Offline',
-                          ),
-                          trailing: Icon(
-                            d.data()['online'] == true ? Icons.circle : Icons.circle_outlined,
-                            color: d.data()['online'] == true ? Colors.green : Colors.grey,
-                            size: 16,
-                          ),
+    return Container(
+      decoration: BoxDecoration(gradient: AppTheme.heroGradient(context)),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Where we are',
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Both of you on one map — like Love8. Tap Share live on each phone (same Wi‑Fi + backend running).',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                      )
-                      .toList(),
-                );
-              },
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.52,
+                    child: auth.isGuest
+                        ? PremiumCard(
+                            child: Center(
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: Text(
+                                  'Guest mode — sign in as a couple to share live location.',
+                                  textAlign: TextAlign.center,
+                                  style: Theme.of(context).textTheme.bodyLarge,
+                                ),
+                              ),
+                            ),
+                          )
+                        : const CoupleLiveMapPanel(),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Connect partner', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                ],
+              ),
             ),
           ),
-      ],
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: PremiumCard(
+                child: const ConnectPartnerScreen(),
+              ),
+            ),
+          ),
+          if (cp.couple?['link_code'] != null)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  'Invite code: ${cp.couple!['link_code']}',
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(letterSpacing: 2),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        ],
+      ),
     );
   }
 }

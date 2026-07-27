@@ -35,14 +35,15 @@ EOF
 
 cd "$ROOT"
 flutter pub get
-flutter build apk --release --dart-define="API_BASE_URL=$API"
+flutter build apk --release
 
 OUT="$ROOT/build/app/outputs/flutter-apk/app-release.apk"
 if [[ -f "$OUT" ]]; then
-  cp -f "$OUT" "$ROOT/build/couple-companion-release.apk"
+  rm -f "$ROOT/build/"*.apk "$ROOT/build/couple-"*.apk 2>/dev/null || true
+  cp -f "$OUT" "$ROOT/build/couple-sync-release.apk"
   echo ""
   echo "APK ready:"
   echo "  $OUT"
-  echo "  $ROOT/build/couple-companion-release.apk"
+  echo "  $ROOT/build/couple-sync-release.apk"
   echo "Share this file — install: allow unknown sources, open APK."
 fi
