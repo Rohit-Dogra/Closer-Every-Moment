@@ -21,6 +21,15 @@ app.use(cors({ origin: true, credentials: true }));
 app.use(morgan('dev'));
 app.use(express.json({ limit: '2mb' }));
 
+app.get('/', (req, res) => {
+  res.json({
+    ok: true,
+    service: 'couple-companion-api',
+    message: 'CoupleSync API is running. Use /health and /api/* from the mobile app.',
+    health: '/health',
+  });
+});
+
 app.get('/health', (req, res) => res.json({ ok: true, service: 'couple-companion-api' }));
 
 app.use('/api/auth', authRoutes);
